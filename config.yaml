@@ -1,0 +1,447 @@
+# =====================================================================
+#  CONFIGURAZIONE DEL MONITORAGGIO EVENTI ESTERNI - I-Com
+#  Modifica questo file per cambiare temi, fonti e soggetti target.
+#  Le righe che iniziano con # sono commenti e vengono ignorate.
+# =====================================================================
+
+impostazioni:
+  # MOTORE
+  #  gratuito = ricerca Google con Apify + estrazione dei dati con regole automatiche.
+  #             Nessun costo oltre al piano gratuito di Apify. La selezione finale per la
+  #             mail si fa incollando il file "per_chatgpt" nel ChatGPT dell'ufficio.
+  #  claude   = intelligenza artificiale di Claude via API (a pagamento, più preciso).
+  motore: gratuito
+
+  # Modelli: quello più preciso per la ricerca web e la mail, quello economico
+  # per i compiti semplici (fonti fisse, modulo target).
+  modelli:
+    ricerca_web: claude-sonnet-5-5
+    leggero: claude-haiku-5-5
+    mail: claude-sonnet-5-5
+
+  # Ricerca Google (Apify): giorni in cui parte da sola. Lista vuota [] = disattivata
+  # (dal 20/11/2026, perché portava nella mail molte pagine non pertinenti).
+  # Si può sempre lanciare a mano con: python3 monitor.py --ricerca-web
+  # Per riattivarla: giorni_ricerca_web: [lunedì, giovedì]
+  giorni_ricerca_web: []
+  recupero_ricerca_dopo_giorni: 4
+
+  orizzonte_giorni: 90              # cerca eventi da oggi fino a N giorni avanti
+  ricerche_per_tema: 3              # ricerche Google per tema (sovrascrivibile tema per tema con "ricerche")
+  file_excel: eventi_icom.xlsx      # file di output
+  database: monitor.db              # archivio storico (non cancellarlo)
+
+  # MODULO OPZIONALE: ricerca dei soggetti target negli eventi trovati.
+  # false = solo monitoraggio eventi; true = controlla anche speaker/sponsor.
+  # Puoi anche attivarlo per una sola esecuzione con:  python monitor.py --target
+  modulo_target: false
+
+# ---------------------------------------------------------------------
+#  APIFY (solo con motore: gratuito). La chiave va nella variabile APIFY_TOKEN.
+# ---------------------------------------------------------------------
+apify:
+  attore: apify~google-search-scraper
+  solo_pagine_recenti: true          # cerca solo pagine pubblicate nell'ultimo mese
+  max_pagine_da_aprire_per_tema: 15  # quante pagine dei risultati aprire per tema
+  punteggio_minimo: 2                # pertinenza minima per tenere un evento
+
+# ---------------------------------------------------------------------
+#  PRIORITÀ GEOGRAFICA, applicata a ricerca web, fonti fisse e mail.
+#  - principale: dove si concentra il monitoraggio
+#  - secondarie: incluse, ma in secondo piano
+#  - tutte le altre città (e gli eventi solo online o all'estero) entrano solo
+#    se particolarmente affini a un tema o progetto I-Com specifico; nella mail
+#    vanno in coda a ogni sezione, al massimo N per area.
+# ---------------------------------------------------------------------
+luoghi:
+  principale: Roma
+  secondarie: [Milano]
+  max_altre_citta_per_area: 1
+
+# ---------------------------------------------------------------------
+#  MAIL SETTIMANALE: bozza con gli eventi delle settimane successive,
+#  divisa per area e, dentro ogni area, per progetto.
+#  Viene salvata nella cartella "mail" e aperta in TextEdit.
+# ---------------------------------------------------------------------
+mail:
+  attiva: true
+  giorno: venerdì
+  settimane: 3
+  max_eventi_per_area: 10
+  apri_bozza: true
+  apertura: |
+    Buongiorno a tutti,
+    di seguito trovate una selezione dei principali eventi esterni in programma nelle prossime settimane, individuati tramite diverse fonti online e suddivisi per area tematica e progetto.
+  chiusura: ""
+  # Ordine delle aree nella mail e nell'Excel, e progetti di ciascuna area.
+  # Ogni progetto sta in UNA sola area, così nessun evento compare due volte.
+  # L'area Trasversale raccoglie anche gli eventi che toccano più aree insieme
+  # e i progetti tra aree (Data center).
+  aree:
+    - nome: Digitale
+      progetti: [Cybersicurezza, Underwater, Space, Telecomunicazioni]
+    - nome: Salute
+      progetti: [Innovazione in sanità, Salute digitale]
+    - nome: Sostenibilità
+      progetti: [Innovazione energetica]
+    - nome: Trasversale
+      progetti: [Data center, Competitività]
+
+# ---------------------------------------------------------------------
+#  PROGETTI I-Com: breve descrizione, mostrata nel foglio "Legenda" dell'Excel.
+#  Completa o correggi le descrizioni: non cambiano la ricerca, servono a chi legge.
+# ---------------------------------------------------------------------
+progetti:
+  Cybersicurezza: "Cybersecurity, reti e sicurezza delle infrastrutture digitali"
+  Underwater: "Cavi sottomarini per dati ed energia"
+  Space: "Space economy, satelliti e tecnologie spaziali"
+  Telecomunicazioni: "Settore telco: 5G, fibra e connettività"
+  Innovazione in sanità: "SSN, accesso alle cure e ai farmaci, prevenzione"
+  Salute digitale: "Sanità digitale e intelligenza artificiale in sanità"
+  Innovazione energetica: "Transizione, decarbonizzazione, elettrificazione e accumuli"
+  Data center: "Infrastrutture fisiche dell'IA: data center, cloud e fabbisogno energetico"
+  Competitività: "Competitività e politica industriale"
+
+# ---------------------------------------------------------------------
+#  REGOLE DEI PROGETTI (dal 25/11/2026)
+#  Un evento va sotto un progetto solo se il suo TITOLO contiene una delle
+#  "parole_chiave" del progetto e nessuna delle parole in "escludi".
+#  "insieme" (facoltativo): gruppi di parole che devono comparire tutti, almeno una
+#  parola per gruppo (es. una parola sull'IA E una sulla sanità).
+#  Se nessun progetto corrisponde, l'evento resta tra gli eventi generali dell'area.
+#  I progetti sono provati nell'ordine in cui compaiono qui.
+#  Dal sito si può sempre spostare un evento a mano: la scelta manuale vale sempre
+#  e la ricerca automatica non la cambia.
+#  Progetto senza parole_chiave = nessuna assegnazione automatica, solo a mano.
+# ---------------------------------------------------------------------
+regole_progetti:
+  Underwater:
+    parole_chiave: [cavi sottomarini, cavo sottomarino, cavi subacquei, submarine cable, submarine cables, Underwater, infrastrutture sottomarine, fondali, underwater, subacquea, subacqueo]
+  Space:
+    parole_chiave: [space economy, economia dello spazio, space, satelliti, satellite, satellitare, spaziale, spaziali, aerospazio, aerospaziale, Agenzia Spaziale, lanciatori, orbita, orbitale, osservazione della Terra, IRIS2]
+    escludi: [quantum, quantistico, quantistica, quantistiche]
+  Data center:
+    parole_chiave: [data center, datacenter, data centre, data centers, cloud, hyperscaler, Cloud and AI Development Act, CADA, AI gigafactory, gigafactory, AI factory, campus digitali]
+  Telecomunicazioni:
+    parole_chiave: [5G, 6G, fibra ottica, fibra, telecomunicazioni, TLC, telco, switch-off del rame, digital divide, Digital Networks Act, operatori di rete, TechCo]
+  Cybersicurezza:
+    parole_chiave: [reti di nuova generazione, banda ultralarga, connettività, competenze digitali, digitalizzazione delle imprese, Decennio digitale, ecosistema digitale]
+  Salute digitale:
+    parole_chiave: [intelligenza artificiale in sanità, sanità digitale, telemedicina, fascicolo sanitario, dati sanitari, Spazio europeo dei dati sanitari, digital health, AI in sanità, IA in sanità]
+    insieme:
+      - [intelligenza artificiale, IA, AI]
+      - [sanità, salute, sanitario, sanitaria, medicina, cure, curare, pazienti, ospedale, health, healthcare]
+  Innovazione in sanità:
+    parole_chiave: [accesso ai farmaci, accesso alle cure, accesso alle terapie, terapie innovative, farmaci innovativi, spesa farmaceutica, sostenibilità del SSN, finanziamento SSN, Servizio Sanitario Nazionale, liste d'attesa, prevenzione, sanità territoriale, governance sanitaria, cronicità]
+  Innovazione energetica:
+    parole_chiave: [innovazione energetica, cleantech, tecnologie pulite, accumuli, sistemi di accumulo, storage, BESS, elettrificazione, decarbonizzazione, transizione energetica, smart grid, reti elettriche, brevetti green, competenze green]
+  Competitività:
+    parole_chiave: []   # solo a mano dal sito
+
+# Descrizione di I-Com passata al modello per valutare la pertinenza degli eventi.
+contesto_icom: >
+  I-Com, Istituto per la Competitività, è un think tank indipendente con sedi a Roma
+  e Bruxelles che analizza i fattori della competitività italiana ed europea. Opera su
+  tre aree di ricerca (Digitale, Sostenibilità, Salute) e su temi trasversali di
+  competitività, istituzioni, regolazione e politiche europee. Produce studi economici
+  e regolatori, osservatori, rapporti annuali ed eventi con imprese, istituzioni e
+  regolatori. Interessano eventi di policy, regolazione, mercato e innovazione con
+  relatori istituzionali, aziendali, associativi o accademici.
+
+# ---------------------------------------------------------------------
+#  TEMI: uno per ogni ambito di ricerca di I-Com.
+#  - parole_chiave: guidano la ricerca; più sono precise, migliori i risultati
+#  - progetti: attività I-Com collegate (compaiono nell'Excel)
+#  - progetto_mail: facoltativo, dà la precedenza al tema quando le sue parole sono
+#    nel titolo. NON decide più il progetto: dal 25/11/2026 il progetto di un evento
+#    si decide con "regole_progetti" (più sotto) oppure a mano dal sito.
+#  - ricerche: facoltativo, per dare più o meno ricerche a un tema specifico
+# ---------------------------------------------------------------------
+temi:
+
+  # ------------------------- AREA DIGITALE -------------------------
+  - nome: Telecomunicazioni, 5G e fibra
+    progetto_mail: Telecomunicazioni
+    area: Digitale
+    progetti: [Telecomunicazioni]
+    parole_chiave: [telecomunicazioni, fibra ottica, 5G, 6G, Digital Networks Act, switch-off del rame, digital divide, operatori TLC, TechCo, TLC, telco, convergenza telco-energia]
+
+  - nome: Reti, connettività e sviluppo digitale del Paese
+    progetto_mail: Cybersicurezza
+    area: Digitale
+    progetti: [Cybersicurezza]
+    parole_chiave: [reti di nuova generazione, banda ultralarga, connettività, reti digitali, connettività satellitare, competenze digitali, digitalizzazione delle imprese, Decennio Digitale europeo, ecosistema digitale]
+
+  - nome: Data center, cloud e infrastrutture digitali
+    progetto_mail: Data center
+    area: Digitale
+    progetti: [Data center]
+    parole_chiave: [data center, governance dei data center, datacenter, data centre, cloud, cloud sovrano, infrastrutture cloud, edge computing, hyperscaler, Cloud and AI Development Act, CADA, AI gigafactory, gigafactory, AI factory, campus digitali]
+
+  - nome: Intelligenza artificiale e produttività
+    area: Digitale
+    progetti: []
+    parole_chiave: [intelligenza artificiale, AI Act, IA nelle imprese, IA e produttività, competenze digitali, AI, IA, agenti AI]
+
+  - nome: Cybersecurity e sovranità tecnologica
+    area: Digitale
+    progetti: []
+    parole_chiave: [cybersecurity, sicurezza informatica, NIS2, resilienza digitale, sovranità tecnologica, cyber, cybersicurezza]
+
+  - nome: Space economy
+    progetto_mail: Space
+    area: Digitale
+    progetti: [Space]
+    parole_chiave: [space economy, economia dello spazio, satelliti, satellitare, spaziale, aerospazio, aerospaziale, Agenzia Spaziale]
+
+  # Separate dallo spazio il 25/11/2026: un evento su IA e quantum non è Space.
+  - nome: Tecnologie quantistiche
+    area: Digitale
+    progetti: []
+    parole_chiave: [tecnologie quantistiche, quantum computing, quantum, quantistico, quantistica]
+
+  - nome: Regolazione digitale e trasformazione digitale
+    area: Digitale
+    progetti: []
+    parole_chiave: [regolazione digitale, piattaforme online, mercato digitale, Digital Markets Act, trasformazione digitale PA, AGCOM, digitale, digital, ICT, innovazione digitale]
+
+  # ---------------------- AREA SOSTENIBILITÀ -----------------------
+  - nome: Indipendenza e sicurezza energetica
+    area: Sostenibilità
+    progetti: []
+    parole_chiave: [indipendenza energetica, sicurezza energetica, approvvigionamenti energetici, autonomia energetica, gas naturale, GNL, energia, energetico]
+
+  - nome: Mercati e regolazione dell'energia
+    area: Sostenibilità
+    progetti: []
+    parole_chiave: [mercato elettrico, mercati dell'energia, regolazione energetica, ARERA, prezzi dell'energia, politiche energetiche europee, energia, elettricità, bollette, energy]
+
+  - nome: Rinnovabili, nucleare e decarbonizzazione
+    area: Sostenibilità
+    progetti: [Innovazione energetica]
+    parole_chiave: [fonti rinnovabili, rinnovabili, nucleare, nucleare avanzato, SMR, idrogeno, decarbonizzazione, fotovoltaico, solare, agrivoltaico, eolico, ETS, BESS]
+
+  - nome: Reti elettriche, accumuli ed elettrificazione
+    progetto_mail: Innovazione energetica
+    area: Sostenibilità
+    progetti: [Innovazione energetica]
+    parole_chiave: [reti elettriche, smart grid, sistemi di accumulo, storage, elettrificazione, efficienza energetica, BESS, accumuli, gestione dell'energia, energy management, energy manager, certificazione energetica]
+
+  - nome: Innovazione energetica e cleantech
+    progetto_mail: Innovazione energetica
+    area: Sostenibilità
+    progetti: [Innovazione energetica]
+    parole_chiave: [innovazione energetica, cleantech, tecnologie pulite, startup energia, brevetti energia, competenze green, transizione, green]
+
+  - nome: Mobilità sostenibile e automotive
+    area: Sostenibilità
+    progetti: [Innovazione energetica]
+    parole_chiave: [mobilità sostenibile, automotive, auto elettrica, transizione automotive, infrastrutture di ricarica, mobilità, auto]
+
+  - nome: Economia circolare e politiche climatiche
+    area: Sostenibilità
+    progetti: []
+    parole_chiave: [economia circolare, politiche climatiche, sostenibilità ambientale, sostenibilità industriale, riciclo, rifiuti, ambiente, clima]
+
+  # ------------------ INTERCONNESSIONE DIGITALE + ENERGIA ----------
+  - nome: IA, data center ed energia
+    progetto_mail: Data center
+    area: Digitale; Sostenibilità
+    progetti: [Data center]
+    parole_chiave: [data center ed energia, consumi energetici data center, localizzazione data center, connessione dei data center alla rete, intelligenza artificiale ed energia, data center e rete elettrica, digitalizzazione e sostenibilità]
+
+  # ------------- Underwater: CAVI SOTTOMARINI (Area Digitale) -------------
+  - nome: Underwater - cavi sottomarini
+    progetto_mail: Underwater
+    area: Digitale
+    progetti: [Underwater]
+    ricerche: 5
+    parole_chiave: [cavi sottomarini, cavi sottomarini dati, interconnessioni elettriche sottomarine, infrastrutture sottomarine, sicurezza infrastrutture critiche sottomarine, protezione dei fondali, dimensione subacquea, Mediterraneo connettività, submarine cables, Underwater cables, underwater, subacquea, blue economy, economia del mare]
+
+  # -------------------------- AREA SALUTE --------------------------
+  - nome: Accesso ai farmaci e innovazione farmaceutica
+    progetto_mail: Innovazione in sanità
+    area: Salute
+    progetti: [Innovazione in sanità]
+    parole_chiave: [accesso ai farmaci, terapie innovative, farmaci equivalenti, spesa farmaceutica, ricerca farmaceutica, AIFA, dispositivi medici, scienze della vita, farmaci, farmaco, antimicrobico, biotech, ricerca clinica, pharma, life sciences]
+
+  - nome: SSN, governance e sostenibilità delle cure
+    progetto_mail: Innovazione in sanità
+    area: Salute
+    progetti: [Innovazione in sanità]
+    parole_chiave: [Servizio Sanitario Nazionale, finanziamento SSN, liste d'attesa, sanità territoriale, fondi sanitari integrativi, prevenzione, cronicità, invecchiamento, SSN, sanità, sanitario, salute, healthcare, health]
+
+  - nome: Intelligenza artificiale e sanità digitale
+    progetto_mail: Salute digitale
+    area: Salute; Digitale
+    progetti: [Salute digitale]
+    parole_chiave: [intelligenza artificiale in sanità, sanità digitale, telemedicina, fascicolo sanitario elettronico, dati sanitari, Spazio europeo dei dati sanitari, digital health, AI in sanità]
+
+  # -------------------------- TRASVERSALE --------------------------
+  - nome: Competitività e politica industriale
+    area: Trasversale
+    progetti: [Competitività]
+    parole_chiave: [competitività, politica industriale, competitività europea, investimenti strategici, autonomia tecnologica, difesa e industria, imprese, industria, economia]
+
+  - nome: Istituzioni, regolazione e semplificazione
+    area: Trasversale
+    progetti: []
+    parole_chiave: [semplificazione normativa, qualità della regolazione, pubblica amministrazione e imprese, attrattività degli investimenti, pubblica amministrazione, PA]
+
+  - nome: Politiche europee (Bruxelles)
+    area: Trasversale
+    progetti: []
+    parole_chiave: [Commissione europea, Parlamento europeo, politiche UE competitività, mercato unico, eventi Bruxelles policy]
+
+# ---------------------------------------------------------------------
+#  FONTI FISSE: pagine con un elenco di eventi, lette a ogni esecuzione
+#  (anche in modalità gratuita), con gli stessi filtri per temi.
+#  - tipo: aggregatore (elenca eventi di altri) oppure organizzatore (un concorrente:
+#    i suoi eventi compaiono anche nel foglio "Mercato" dell'Excel)
+#  - link: facoltativo, schema degli indirizzi delle schede evento
+#  - max_pagine: quante pagine dell'elenco leggere al massimo
+#  - attiva: false per sospendere una fonte senza cancellarla
+#  Per aggiungere un concorrente: copia un blocco e cambia nome, url e organizzatore.
+#  Fonti valutate ma NON utilizzabili (17/11/2026): Key4biz (solo archivio),
+#  Motore Sanità (elenco vuoto), Elettricità Futura e Anitec-Assinform (pagine non
+#  raggiungibili nel test): da ricontrollare.
+# ---------------------------------------------------------------------
+fonti:
+  - nome: Infoparlamento
+    tipo: aggregatore
+    url: https://infoparlamento.com/eventi/
+    link: '^https://infoparlamento\.com/[^/]+/$'
+    max_pagine: 4
+
+  - nome: 24 ORE Eventi
+    tipo: organizzatore
+    organizzatore: Il Sole 24 Ore (24 ORE Eventi)
+    url: https://24oreventi.ilsole24ore.com/
+    link: '^https://24oreventi\.ilsole24ore\.com/[^/]+/$'
+    max_pagine: 1
+
+  - nome: TEHA InnoTech Hub
+    tipo: organizzatore
+    organizzatore: TEHA - The European House Ambrosetti
+    url: https://innotechhub.ambrosetti.eu/it/incontri
+    link: '/it/incontri/view/\d+'
+    max_pagine: 2
+
+  # --- Fonti istituzionali aggiunte il 20/11/2026 (fascia A e B della classifica) ---
+  # Sono "aggregatore": entra solo un evento con una parola chiave specifica di un tema.
+  # Da confermare con: python3 prova_fonti.py  (se una fonte dà 0 eventi, mettere attiva: false)
+  - nome: ARERA
+    tipo: aggregatore
+    url: https://www.arera.it/eventi
+    link: '/eventi/dettaglio/'
+    max_pagine: 2
+
+  - nome: MIMIT
+    tipo: aggregatore
+    url: https://www.mimit.gov.it/it/eventi
+    link: '^https://www\.mimit\.gov\.it/it/eventi/[^/]+$'
+    max_pagine: 2
+
+  - nome: Assolombarda
+    tipo: aggregatore
+    url: https://www.assolombarda.it/prossimi-appuntamenti
+    link: '/appuntamenti/[^/]+$'
+    max_pagine: 3
+
+  - nome: Osservatori Digital Innovation (Politecnico di Milano)
+    tipo: aggregatore
+    url: https://www.osservatori.net/eventi/
+    max_pagine: 2
+    attiva: false   # prova del 20/11/2026: 0 eventi letti (pagina non leggibile dallo script)
+
+  # --- Altre fonti aggiunte il 20/11/2026 (seconda tornata, da confermare con prova_fonti.py) ---
+  - nome: QualEnergia - eventi energia
+    tipo: aggregatore
+    url: https://www.qualenergia.it/eventi
+    link: '/eventi/[^/]+/?$'
+    max_pagine: 2
+
+  - nome: ENEA
+    tipo: aggregatore
+    url: https://eventi.enea.it/
+    max_pagine: 1
+    attiva: false   # prova del 20/11/2026: legge le date ma come titolo prende sede o descrizione
+
+  - nome: Luiss
+    tipo: aggregatore
+    url: https://www.luiss.it/it/ateneo/news-media/eventi
+    link: '/eventi/[^/]+$'
+    max_pagine: 2
+    attiva: false   # prova del 20/11/2026: 0 eventi letti
+
+  - nome: Confindustria
+    tipo: aggregatore
+    url: https://www.confindustria.it/home/appuntamenti/eventi-confindustria/tutti-gli-appuntamenti
+    max_pagine: 2
+
+  - nome: ISPI
+    tipo: aggregatore
+    url: https://www.ispionline.it/it/eventi
+    max_pagine: 2
+    attiva: false   # prova del 20/11/2026: 0 eventi letti
+
+  # --- Terza tornata 20/11/2026: almeno una fonte per area (da confermare con prova_fonti.py) ---
+  # Digitale
+  - nome: Anitec-Assinform
+    tipo: aggregatore
+    url: https://www.anitec-assinform.it/eventi/
+    max_pagine: 2
+    attiva: false   # prova del 20/11/2026: 0 eventi letti
+
+  - nome: FORUM PA
+    tipo: aggregatore
+    url: https://www.forumpa.it/eventi/
+    max_pagine: 2
+    attiva: false   # prova del 20/11/2026: 27 voci lette, nessun evento futuro
+
+  # Salute
+  - nome: Assobiotec - Federchimica
+    tipo: aggregatore
+    url: https://assobiotec.federchimica.it/agenda/tutti-gli-eventi
+    link: '/agenda/tutti-gli-eventi/20\d\d/'   # solo le schede evento, non il menu
+    max_pagine: 2
+    attiva: false   # prova del 20/11/2026: senza filtro prende solo la voce di menu, con filtro 0 eventi
+
+  - nome: FIASO
+    tipo: aggregatore
+    url: https://www.fiaso.it/eventi/
+    max_pagine: 2
+    attiva: false   # prova del 20/11/2026: nessun evento futuro letto
+
+  - nome: Cittadinanzattiva
+    tipo: aggregatore
+    url: https://www.cittadinanzattiva.it/eventi.html
+    max_pagine: 2
+    attiva: false   # prova del 20/11/2026: 0 eventi letti
+
+  # Sostenibilità
+  - nome: Kyoto Club
+    tipo: aggregatore
+    url: https://www.kyotoclub.org/appuntamenti/
+    max_pagine: 2
+
+  # Valutate il 20/11/2026 ma NON inserite (nessuna pagina-elenco leggibile dallo script):
+  #  - Camera e Senato: niente elenco unico degli eventi; i loro convegni arrivano già da Infoparlamento.
+  #  - Ministero della Salute: il sito blocca la lettura automatica.
+  #  - AIFA, AGCOM, MASE, AGENAS, ACN: nessuna pagina-elenco eventi trovata.
+  #  - Asstel, Farmindustria, Confindustria Dispositivi Medici, Utilitalia: pubblicano gli
+  #    eventi come notizie o PDF. Per queste fonti: newsletter nella casella dedicata.
+
+# ---------------------------------------------------------------------
+#  SOGGETTI TARGET per il fundraising (usati solo se modulo_target: true).
+#  "alias" = altri nomi con cui il soggetto può comparire nei programmi.
+#  Puoi indicare aziende, associazioni o singole persone.
+# ---------------------------------------------------------------------
+target:
+  - nome: Esempio Energia S.p.A.
+    tipo: azienda
+    alias: [Esempio Energia, Gruppo Esempio]
+#  - nome: Mario Rossi
+#    tipo: persona
+#    alias: [M. Rossi]
+#    note: Direttore relazioni istituzionali di ...

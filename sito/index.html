@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MeE – Monitoraggio Eventi Esterni · I-Com</title>
+<style>
+  :root {
+    --blu: #1f3864; --blu-chiaro: #e8eef7; --bordo: #d9dee7; --testo: #1d2330; --tenue: #5d6677;
+    --verde: #2e7d4f; --verde-chiaro: #e3f2e8; --ambra: #a86a00; --ambra-chiaro: #fff4dc; --rosso: #b3261e;
+    --sfondo: #f6f7f9; --carta: #ffffff;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+         color: var(--testo); background: var(--sfondo); }
+  header { background: var(--blu); color: #fff; padding: 14px 28px; display: flex; align-items: center; gap: 28px; }
+  header h1 { font-size: 17px; margin: 0; font-weight: 600; letter-spacing: .2px; display: flex; align-items: center; gap: 10px; }
+  header h1 .sigla { background: #fff; color: var(--blu); font-weight: 700; font-size: 13px; padding: 3px 7px; border-radius: 4px; letter-spacing: 1px; }
+  header h1 .ente { font-weight: 400; color: #c9d5ea; font-size: 14px; }
+  /* colori delle aree: ogni area e i suoi progetti */
+  .a-Digitale { --c: #c62828; --c-chiaro: #fdecea; --c-testo: #a61d1d; }
+  .a-Sostenibilita { --c: #e67e22; --c-chiaro: #fdf0e2; --c-testo: #b35c0e; }
+  .a-Salute { --c: #4aa3df; --c-chiaro: #e5f3fc; --c-testo: #1f6f9f; }
+  .a-Trasversale { --c: #7b3fa0; --c-chiaro: #f2eaf7; --c-testo: #63308a; }
+  .legenda { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--tenue); margin: -6px 0 14px; }
+  .legenda span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--c); margin-right: 6px; vertical-align: -1px; }
+  nav button { background: none; border: 0; color: #c9d5ea; font: inherit; padding: 6px 2px; margin-right: 18px;
+               cursor: pointer; border-bottom: 2px solid transparent; }
+  nav button.attivo { color: #fff; border-bottom-color: #fff; }
+  .agg { margin-left: auto; font-size: 13px; color: #c9d5ea; }
+  .descr-pagina { background: var(--carta); border: 1px solid var(--bordo); border-left: 4px solid var(--blu); border-radius: 6px;
+                  padding: 12px 16px; margin: 0 0 18px; font-size: 14.5px; color: var(--testo); }
+  .descr-pagina b { color: var(--blu); }
+  main { max-width: 1180px; margin: 0 auto; padding: 22px 28px 60px; }
+  .riepilogo { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .scheda { background: var(--carta); border: 1px solid var(--bordo); border-radius: 8px; padding: 12px 14px; }
+  .scheda .n { font-size: 24px; font-weight: 600; color: var(--c-testo, var(--blu)); }
+  .scheda[class*="a-"] { border-top: 4px solid var(--c); }
+  .scheda .l { font-size: 13px; color: var(--tenue); }
+  .filtri { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; align-items: center; }
+  input, select, textarea { font: inherit; padding: 7px 9px; border: 1px solid var(--bordo); border-radius: 6px; background: #fff; }
+  input[type=search] { min-width: 260px; }
+  button.az { font: inherit; font-size: 14px; padding: 7px 12px; border-radius: 6px; border: 1px solid var(--blu);
+              background: var(--blu); color: #fff; cursor: pointer; }
+  button.sec { background: #fff; color: var(--blu); }
+  button.peric { border-color: var(--rosso); color: var(--rosso); background: #fff; }
+  button:disabled { opacity: .5; cursor: default; }
+  .gruppo-data { margin: 18px 0 6px; font-size: 13px; font-weight: 600; color: var(--tenue); }
+  .evento { background: var(--carta); border: 1px solid var(--bordo); border-radius: 8px; padding: 10px 14px; margin-bottom: 8px;
+            display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; }
+  .evento[class*="a-"] { border-left: 5px solid var(--c); }
+  .evento a.t { color: var(--testo); font-weight: 600; text-decoration: none; }
+  .evento a.t:hover { text-decoration: underline; }
+  .meta { color: var(--tenue); font-size: 13.5px; }
+  .etichette { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; align-items: flex-start; }
+  .tag { font-size: 12px; padding: 2px 8px; border-radius: 10px; background: #eef0f3; color: var(--tenue); white-space: nowrap; }
+  .tag.area { background: var(--c); color: #fff; font-weight: 600; }
+  .tag.prog { background: var(--c-chiaro); color: var(--c-testo); border: 1px solid var(--c); }
+  .tag.nuovo { background: var(--verde-chiaro); color: var(--verde); }
+  select.colloca { font-size: 12.5px; padding: 2px 6px; border-radius: 10px; max-width: 230px;
+                   background: var(--c-chiaro); color: var(--c-testo); border: 1px solid var(--c); cursor: pointer; }
+  .tag.manuale { background: #fff; color: var(--tenue); border: 1px dashed var(--tenue); }
+  .tag.online { background: #e8f0fe; color: #1a56b8; border: 1px solid #9bb8ec; }
+  .vuoto { color: var(--tenue); padding: 24px 0; }
+  h2 { font-size: 18px; margin: 26px 0 10px; color: var(--blu); }
+  table { width: 100%; border-collapse: collapse; background: var(--carta); border: 1px solid var(--bordo); border-radius: 8px; overflow: hidden; }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--bordo); vertical-align: top; font-size: 14px; }
+  th { background: var(--blu-chiaro); color: var(--blu); font-weight: 600; }
+  th[class*="a-"] { background: var(--c-chiaro); color: var(--c-testo); border-bottom: 3px solid var(--c); }
+  .pallino { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--c); margin-right: 4px; }
+  form.nuovo-sog { background: var(--carta); border: 1px solid var(--bordo); border-radius: 8px; padding: 16px; display: grid;
+                   grid-template-columns: 1.3fr 1.3fr 1.3fr 1fr; gap: 10px; align-items: end; }
+  form.nuovo-sog .largo2 { grid-column: span 2; }
+  form.nuovo-sog label.spunta { color: var(--testo); font-size: 14px; }
+  form.nuovo-sog label.spunta small { color: var(--tenue); font-size: 12px; }
+  .livello { font-size: 11.5px; padding: 1px 7px; border-radius: 9px; margin-left: 6px; white-space: nowrap; }
+  .livello.sicuro { background: var(--verde-chiaro); color: var(--verde); }
+  .livello.dubbio { background: var(--ambra-chiaro); color: var(--ambra); }
+  .livello.omonimo { background: #fdecea; color: var(--rosso); }
+  .forma { font-size: 12.5px; color: var(--tenue); margin-left: 6px; }
+  .come { font-size: 13.5px; } .come.diverso { color: var(--ambra); }
+  form.modifica { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 10px; margin: 12px 0 4px;
+                  padding: 12px; background: var(--sfondo); border-radius: 8px; }
+  form.modifica label { font-size: 12.5px; color: var(--tenue); display: grid; gap: 3px; }
+  form.modifica .largo2 { grid-column: span 2; }
+  form.modifica .bottoni { grid-column: 1 / -1; display: flex; gap: 8px; justify-content: flex-end; }
+  .blocco-pres { margin-top: 10px; }
+  .blocco-pres h4 { margin: 10px 0 2px; font-size: 14px; color: var(--blu); }
+  .alt { border-top: 1px solid var(--bordo); padding: 9px 0; }
+  .alt .p { font-weight: 600; } .alt .r { color: var(--tenue); }
+  .alt ul { margin: 4px 0 0 18px; padding: 0; font-size: 14px; }
+  form.nuovo-sog label { font-size: 13px; color: var(--tenue); display: grid; gap: 4px; }
+  .avviso { font-size: 13px; color: var(--tenue); margin: 8px 0 0; }
+  .sogg { background: var(--carta); border: 1px solid var(--bordo); border-radius: 8px; padding: 14px 16px; margin-top: 14px; }
+  .sogg.scaduto { opacity: .65; }
+  .sogg-testa { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 16px; }
+  .sogg-testa h3 { margin: 0; font-size: 17px; }
+  .sogg-azioni { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+  .presenza { border-top: 1px solid var(--bordo); padding: 9px 0; display: grid; grid-template-columns: 110px 1fr; gap: 10px; }
+  .presenza .d { font-weight: 600; color: var(--blu); }
+  .presenza .ev { font-style: italic; color: var(--tenue); font-size: 13.5px; margin-top: 2px; }
+  .presenza.nuova .d::after { content: " nuovo"; font-size: 11px; color: var(--verde); font-weight: 600; }
+  .in-corso { color: var(--ambra); font-size: 13px; }
+  .nascosto { display: none !important; }
+  .an-blocco { background: var(--carta); border: 1px solid var(--bordo); border-radius: 10px; padding: 16px 20px 20px; margin-bottom: 18px; }
+  .an-blocco h2 { margin-top: 2px; }
+  .an-testa { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .an-sotto { font-size: 15px; color: var(--blu); margin: 18px 0 6px; }
+  .an-griglia-aree { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
+  .an-area { border-top: 4px solid var(--c); padding-top: 8px; }
+  .an-area h3 { margin: 0 0 6px; font-size: 15px; color: var(--c-testo); display: flex; justify-content: space-between; }
+  .barra { display: grid; grid-template-columns: 1fr 34px; align-items: center; gap: 8px; margin: 5px 0; font-size: 13px; }
+  .barra .et { grid-column: 1 / -1; color: var(--testo); margin-bottom: -3px; }
+  .barra .fondo { background: #eef0f3; border-radius: 4px; height: 10px; overflow: hidden; }
+  .barra .pieno { height: 100%; background: var(--c); border-radius: 4px; }
+  .barra .pieno.chiaro { background: var(--c-chiaro); border: 1px solid var(--c); box-sizing: border-box; }
+  .barra .num { text-align: right; font-variant-numeric: tabular-nums; color: var(--tenue); }
+  table.temi td { width: 33%; } table.temi td.nome-area { width: auto; white-space: nowrap; font-weight: 600; color: var(--c-testo); border-left: 4px solid var(--c); }
+  .calendario { display: grid; grid-template-columns: 56px repeat(7, 1fr); gap: 4px; }
+  .calendario .tst { font-size: 12px; color: var(--tenue); text-align: center; padding-bottom: 2px; }
+  .calendario .sett { font-size: 11.5px; color: var(--tenue); align-self: center; }
+  .giorno { border: 1px solid var(--bordo); border-radius: 6px; min-height: 58px; padding: 4px 6px; cursor: pointer; position: relative; background: #fff; }
+  .giorno.passato { opacity: .45; cursor: default; }
+  .giorno.weekend { background: #fafbfc; }
+  .giorno.oggi { outline: 2px solid var(--blu); }
+  .giorno.sel { outline: 2px solid #111; }
+  .giorno .gn { font-size: 11.5px; color: var(--tenue); }
+  .giorno .cnt { font-size: 18px; font-weight: 600; color: var(--blu); text-align: right; line-height: 1.1; }
+  .giorno .striscia { position: absolute; left: 4px; right: 4px; bottom: 4px; height: 5px; display: flex; border-radius: 3px; overflow: hidden; }
+  .giorno .striscia span { background: var(--c); }
+  .cal-legenda { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--tenue); margin-bottom: 8px; }
+  .cal-legenda span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--c); margin-right: 5px; vertical-align: -1px; }
+  .elenco-ev { margin: 8px 0 0; padding: 0; list-style: none; }
+  .elenco-ev li { padding: 6px 0 6px 10px; border-left: 4px solid var(--c); margin-bottom: 4px; background: #fafbfc; font-size: 14px; }
+  .elenco-ev li .meta { font-size: 12.5px; }
+  .vd-sintesi { display: flex; gap: 12px; flex-wrap: wrap; margin: 6px 0 12px; }
+  .vd-sintesi .scheda { min-width: 150px; }
+  .striscia-giorni { display: grid; grid-template-columns: repeat(15, 1fr); gap: 4px; align-items: end; height: 130px; margin: 10px 0 2px; }
+  .striscia-giorni .col { display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; height: 100%; cursor: pointer; }
+  .striscia-giorni .col .b { background: #c7d2e3; border-radius: 3px 3px 0 0; min-height: 2px; }
+  .striscia-giorni .col.stesso .b { background: var(--c, #7f8ea6); }
+  .striscia-giorni .col.sel .b { outline: 2px solid #111; }
+  .striscia-giorni .col .v { text-align: center; font-size: 12px; color: var(--tenue); }
+  .striscia-et { display: grid; grid-template-columns: repeat(15, 1fr); gap: 4px; font-size: 11px; color: var(--tenue); text-align: center; }
+  .striscia-et .we { color: #b0b6c1; }
+  .nota-dati { font-size: 13px; color: var(--ambra); background: var(--ambra-chiaro); padding: 6px 10px; border-radius: 6px; margin: 8px 0; }
+  @media (max-width: 760px) { form.nuovo-sog, form.modifica { grid-template-columns: 1fr; } form.nuovo-sog .largo2, form.modifica .largo2 { grid-column: auto; }
+                              .evento { grid-template-columns: 1fr; } .etichette { justify-content: flex-start; } }
+  .mod-link { display: inline-flex; gap: 6px; margin-left: 8px; vertical-align: 1px; }
+  button.mini { font: inherit; font-size: 12.5px; padding: 2px 9px; border-radius: 4px; border: 1px solid var(--blu);
+                background: #fff; color: var(--blu); cursor: pointer; }
+  button.mini.peric { border-color: var(--rosso); color: var(--rosso); }
+  button.mini:hover { color: var(--blu); border-color: var(--blu); }
+  button.mini.peric:hover { color: var(--rosso); border-color: var(--rosso); }
+</style>
+</head>
+<body>
+<header>
+  <h1><span class="sigla">MeE</span> Monitoraggio Eventi Esterni <span class="ente">I-Com</span></h1>
+  <nav>
+    <button data-vista="eventi" class="attivo">Eventi</button>
+    <button data-vista="soggetti">Soggetti monitorati</button>
+    <button data-vista="analisi">Analisi</button>
+  </nav>
+  <div class="agg" id="agg"></div>
+</header>
+<main>
+  <!-- EVENTI -->
+  <section id="v-eventi">
+    <p class="descr-pagina"><b>Eventi.</b> Archivio degli eventi esterni individuati dal monitoraggio, suddivisi per area tematica e progetto I-Com. Serve a tenere sotto controllo il calendario delle prossime settimane e a scegliere gli eventi da segnalare al team.</p>
+    <div class="riepilogo" id="riepilogo"></div>
+    <div class="legenda" id="legenda"></div>
+    <div class="filtri">
+      <input type="search" id="f-testo" placeholder="Cerca nel titolo, organizzatore, luogo…">
+      <select id="f-area"><option value="">Tutte le aree</option></select>
+      <select id="f-progetto"><option value="">Tutti i progetti e le sezioni</option></select>
+      <select id="f-citta">
+        <option value="">Tutte le città</option><option value="Roma">Roma</option><option value="Milano">Milano</option>
+        <option value="altre">Altre città e online</option>
+      </select>
+      <select id="f-periodo">
+        <option value="21">Prossime 3 settimane</option><option value="7">Prossimi 7 giorni</option>
+        <option value="0">Tutto l'archivio futuro</option>
+      </select>
+      <label class="meta"><input type="checkbox" id="f-nuovi"> solo nuovi di oggi</label>
+    </div>
+    <div id="lista-eventi"></div>
+  </section>
+
+  <!-- SOGGETTI -->
+  <section id="v-soggetti" class="nascosto">
+    <p class="descr-pagina"><b>Soggetti monitorati.</b> Elenco delle persone e delle organizzazioni di interesse per I-Com. Per ciascuna vengono segnalate le partecipazioni a eventi pubblici in programma e gli altri rappresentanti della stessa organizzazione, utili come contatti alternativi.</p>
+    <form class="nuovo-sog" id="form-sog">
+      <label>Nome e cognome
+        <input name="nome" placeholder="es. Mario Rossi">
+      </label>
+      <label>Ruolo
+        <input name="ruolo" placeholder="es. Direttore Affari Regolatori">
+      </label>
+      <label>Azienda / ente
+        <input name="azienda" placeholder="es. Enel; Enel Green Power">
+      </label>
+      <label>Monitora fino al
+        <input name="fino_al" type="date" id="f-fino">
+      </label>
+      <label class="largo2">Motivo del monitoraggio
+        <input name="nota" placeholder="es. Da invitare come relatore a un prossimo convegno">
+      </label>
+      <label>Altri nomi con cui può comparire
+        <input name="alias" placeholder="es. Sen. Rossi; M. Rossi">
+      </label>
+      <label class="spunta"><span><input type="checkbox" name="cerca_carica" value="1"> Cerca anche la sola carica</span>
+        <small>es. "Ministro della Salute" scritto senza il nome</small></label>
+      <button class="az" type="submit">Monitora</button>
+    </form>
+    <div id="lista-sog"></div>
+  </section>
+
+  <!-- ANALISI -->
+  <section id="v-analisi" class="nascosto">
+    <p class="descr-pagina"><b>Analisi.</b> Quadro d'insieme degli eventi in archivio: distribuzione per area e progetto, temi più ricorrenti e giornate più affollate a Roma. Serve a leggere il contesto e la concorrenza intorno agli eventi I-Com.</p>
+    <div class="an-blocco">
+      <div class="an-testa"><h2>Eventi per area e progetto</h2>
+        <select id="an-periodo"><option value="30">Prossimi 30 giorni</option><option value="60">Prossimi 60 giorni</option>
+          <option value="0" selected>Tutti gli eventi in programma</option></select></div>
+      <div id="an-aree" class="an-griglia-aree"></div>
+    </div>
+
+    <div class="an-blocco">
+      <h2>Temi con più eventi, per area e mese</h2>
+      <div id="an-temi"></div>
+    </div>
+
+    <div class="an-blocco">
+      <h2>Roma: date con più eventi</h2>
+      <div class="cal-legenda" id="cal-legenda"></div>
+      <div id="an-calendario" class="calendario"></div>
+      <div id="an-giorno"></div>
+      <h3 class="an-sotto">Le giornate più affollate</h3>
+      <div id="an-top"></div>
+    </div>
+
+    <div class="an-blocco" id="verifica">
+      <h2>Verifica una data per un evento I-Com</h2>
+      <div class="filtri">
+        <label class="meta">Data <input type="date" id="vd-data"></label>
+        <label class="meta">Area del nostro evento <select id="vd-area"><option value="">Qualsiasi</option></select></label>
+        <label class="meta">Città <select id="vd-citta"><option value="Roma">Roma</option><option value="RM">Roma e Milano</option><option value="">Tutte, anche online</option></select></label>
+      </div>
+      <div id="vd-esito"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+const MESI = ["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
+const GIORNI = ["domenica","lunedì","martedì","mercoledì","giovedì","venerdì","sabato"];
+let D = null, timer = null;
+
+const $ = s => document.querySelector(s);
+const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const dataIt = iso => { if (!iso) return ""; const d = new Date(iso + "T12:00"); return `${d.getDate()} ${MESI[d.getMonth()]} ${d.getFullYear()}`; };
+const breve = iso => { const d = new Date(iso + "T12:00"); return `${d.getDate()} ${MESI[d.getMonth()].slice(0,3)}`; };
+const giorni = (a, b) => Math.round((new Date(b + "T12:00") - new Date(a + "T12:00")) / 864e5);
+const ca = area => "a-" + String(area || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\W/g, "");
+const piu = (iso, n) => { const d = new Date(iso + "T12:00"); d.setDate(d.getDate() + n); return d.toISOString().slice(0,10); };
+
+const TRA = "Eventi tra più aree";
+// Menu a tendina per spostare un evento in un'altra area o progetto
+function menuColloca(e) {
+  const attuale = e.area + "|" + (e.progetto || (e.sezione === TRA ? TRA : ""));
+  let h = `<select class="colloca" data-chiave="${esc(e.chiave)}" title="Sposta l'evento in un'altra area o progetto">`;
+  if (e.manuale) h += `<option value="__auto">↺ Torna all'automatico (${esc(e.automatica)})</option>`;
+  for (const a of D.aree) {
+    h += `<optgroup label="Area ${esc(a.nome)}">`;
+    const voci = [["", "Eventi generali"], ...a.progetti.map(p => [p, p])];
+    if (a.nome === "Trasversale") voci.push([TRA, TRA]);
+    for (const [v, et] of voci) {
+      const val = a.nome + "|" + v;
+      h += `<option value="${esc(val)}"${val === attuale ? " selected" : ""}>${esc(v ? et : a.nome + " – eventi generali")}</option>`;
+    }
+    h += `</optgroup>`;
+  }
+  return h + `<option value="__nuovo">+ Aggiungi progetto…</option></select>`;
+}
+
+async function cambiaCollocazione(s) {
+  const e = D.eventi.find(x => x.chiave === s.dataset.chiave);
+  if (s.value === "__auto") { if (!(await invia("/api/eventi/colloca", { chiave: e.chiave, automatico: true }))) disegnaEventi(); else carica(); return; }
+  if (s.value === "__nuovo") {
+    const nome = prompt("Nome del nuovo progetto:");
+    const aree = D.aree.map(a => a.nome);
+    const area = nome && nome.trim() ? prompt("In quale area? Scrivi una di queste: " + aree.join(", "), e.area) : null;
+    if (!area) { disegnaEventi(); return; }
+    const areaOk = aree.find(a => a.toLowerCase() === area.trim().toLowerCase());
+    if (!areaOk) { alert("Area non riconosciuta. Le aree sono: " + aree.join(", ")); disegnaEventi(); return; }
+    const parole = prompt("Parole chiave per riconoscerlo in automatico nei titoli, separate da virgola (facoltativo, puoi lasciare vuoto):", "");
+    if (!(await invia("/api/progetti", { nome: nome.trim(), area: areaOk, parole_chiave: parole || "" }))) { disegnaEventi(); return; }
+    await invia("/api/eventi/colloca", { chiave: e.chiave, area: areaOk, progetto: nome.trim() });
+    carica(); return;
+  }
+  const [area, progetto] = s.value.split("|");
+  if (await invia("/api/eventi/colloca", { chiave: e.chiave, area, progetto })) carica(); else disegnaEventi();
+}
+
+async function carica() {
+  const r = await fetch("/api/dati"); D = await r.json();
+  $("#agg").textContent = "Archivio aggiornato: " + D.aggiornato;
+  if (!$("#f-fino").value) $("#f-fino").value = piu(D.oggi, 60);
+  const fa = $("#f-area"), fp = $("#f-progetto");
+  if (fa.options.length === 1) D.aree.forEach(a => fa.add(new Option(a.nome, a.nome)));
+  const scelto = fp.value;  // l'elenco dei progetti si rifà a ogni caricamento (anche dopo "+ Aggiungi progetto")
+  while (fp.options.length > 1) fp.remove(1);
+  const sez = new Set(["Eventi generali"]); D.aree.forEach(a => a.progetti.forEach(p => sez.add(p)));
+  sez.add(TRA); sez.forEach(s => fp.add(new Option(s, s))); fp.value = sez.has(scelto) ? scelto : "";
+  const va = $("#vd-area"); if (va.options.length === 1) D.aree.forEach(a => va.add(new Option(a.nome, a.nome)));
+  if (!$("#vd-data").value) $("#vd-data").value = piu(D.oggi, 21);
+  disegnaEventi(); disegnaSoggetti(); disegnaAnalisi();
+  clearTimeout(timer);
+  if (D.soggetti.some(s => s.in_corso)) timer = setTimeout(carica, 4000);  // aggiorna finché c'è un controllo in corso
+}
+
+function filtrati() {
+  const t = $("#f-testo").value.toLowerCase(), area = $("#f-area").value, sez = $("#f-progetto").value;
+  const citta = $("#f-citta").value, per = +$("#f-periodo").value, nuovi = $("#f-nuovi").checked;
+  return D.eventi.filter(e => {
+    if (area && e.area !== area) return false;
+    if (sez && e.sezione !== sez) return false;
+    if (citta === "altre" ? ["Roma","Milano"].includes(e.citta) : citta && e.citta !== citta) return false;
+    if (per && giorni(D.oggi, e.data) > per) return false;
+    if (nuovi && !e.nuovo) return false;
+    if (t && !(e.titolo + " " + e.organizzatore + " " + e.citta + " " + e.sala + " " + e.temi).toLowerCase().includes(t)) return false;
+    return true;
+  });
+}
+
+function disegnaEventi() {
+  const ev = filtrati();
+  const per = {}; D.aree.forEach(a => per[a.nome] = 0); ev.forEach(e => per[e.area] = (per[e.area] || 0) + 1);
+  const settimana = D.eventi.filter(e => giorni(D.oggi, e.data) <= 7).length;
+  $("#riepilogo").innerHTML =
+    `<div class="scheda"><div class="n">${ev.length}</div><div class="l">eventi mostrati</div></div>` +
+    `<div class="scheda"><div class="n">${settimana}</div><div class="l">nei prossimi 7 giorni</div></div>` +
+    Object.entries(per).map(([a, n]) => `<div class="scheda ${ca(a)}"><div class="n">${n}</div><div class="l">Area ${esc(a)}</div></div>`).join("");
+  $("#legenda").innerHTML = D.aree.map(a => `<span class="${ca(a.nome)}">${esc(a.nome)}${a.progetti.length ? ": " + esc(a.progetti.join(", ")) : ""}</span>`).join("");
+  if (!ev.length) { $("#lista-eventi").innerHTML = `<div class="vuoto">Nessun evento con questi filtri.</div>`; return; }
+  let html = "", ultimo = "";
+  for (const e of ev) {
+    const g = e.data < D.oggi ? D.oggi : e.data;
+    if (g !== ultimo) { const d = new Date(g + "T12:00"); html += `<div class="gruppo-data">${GIORNI[d.getDay()][0].toUpperCase() + GIORNI[d.getDay()].slice(1)} ${dataIt(g)}${e.data < D.oggi ? " (in corso)" : ""}</div>`; ultimo = g; }
+    const luogo = [e.sala, e.via, e.citta].filter(Boolean).join(", ");
+    const quando = e.data_fine ? `dal ${breve(e.data)} al ${breve(e.data_fine)}` : "";
+    html += `<div class="evento ${ca(e.area)}">
+      <div><a class="t" href="${esc(e.link)}" target="_blank" rel="noopener">${esc(e.titolo)}</a>
+        <div class="meta">${[quando, e.ora && "ore " + e.ora, luogo, e.online, e.organizzatore].filter(Boolean).map(esc).join(" · ")}<span class="mod-link"><button type="button" class="mini" data-l="ev-link" data-chiave="${esc(e.chiave)}" title="Correggi il link">modifica link</button><button type="button" class="mini peric" data-l="ev-togli" data-chiave="${esc(e.chiave)}" title="Togli e non riproporre">togli</button></span></div>
+        ${e.iscrizione ? `<div class="meta">Iscrizione: ${esc(e.iscrizione)}</div>` : ""}
+        ${e.note ? `<div class="meta">${esc(e.note)}</div>` : ""}
+      </div>
+      <div class="etichette">${e.nuovo ? '<span class="tag nuovo">nuovo</span>' : ""}${e.online ? `<span class="tag online">${e.online === "solo online" ? "solo online" : "anche online"}</span>` : ""}
+        <span class="tag area">${esc(e.area)}</span>${menuColloca(e)}${e.manuale ? '<span class="tag manuale" title="Area o progetto scelti a mano: la ricerca automatica non li cambia">modificato a mano</span>' : ""}
+        <span class="tag" title="Fonte">${esc(e.fonte)}</span></div>
+    </div>`;
+  }
+  $("#lista-eventi").innerHTML = html;
+}
+
+function disegnaSoggetti() {
+  if (!D.soggetti.length) { $("#lista-sog").innerHTML = `<div class="vuoto">Nessun soggetto monitorato. Aggiungine uno con il modulo qui sopra.</div>`; return; }
+  const LIV = { nome: ["nome completo", "sicuro"], alias: ["altro nome indicato", "sicuro"],
+                iniziale: ["iniziale e cognome: da verificare", "dubbio"], titolo: ["titolo e cognome: da verificare", "dubbio"],
+                carica: ["solo la carica: da verificare", "dubbio"] };
+  const CONF = { azienda: ["confermato da azienda", "sicuro"], ruolo: ["confermato da ruolo", "sicuro"],
+                 titolo: ["titolo coerente con il ruolo: da verificare", "dubbio"],
+                 azienda_evento: ["azienda nell'evento, non accanto al nome: probabile", "dubbio"],
+                 nessuna: ["nessuna conferma da azienda o ruolo: possibile omonimo", "omonimo"],
+                 non_verificabile: ["non verificabile: aggiungi ruolo o azienda", "dubbio"] };
+  const FORMA = { iniziale: "citato con iniziale e cognome", titolo: "citato con titolo e cognome", carica: "citata solo la carica", alias: "citato con un altro nome" };
+  const norm = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const riga = (p, s) => {
+    const l = p.conferma ? CONF[p.conferma] : LIV[p.corrispondenza];
+    const forma = p.conferma && FORMA[p.corrispondenza] ? `<span class="forma">${FORMA[p.corrispondenza]}</span>` : "";
+    const diverso = s && s.ruolo && p.ruolo_persona && p.tipo !== "azienda" && !["titolo", "carica"].includes(p.corrispondenza) && !norm(p.ruolo_persona).includes(norm(s.ruolo)) && !norm(s.ruolo).includes(norm(p.ruolo_persona));
+    return `<div class="presenza${p.trovato_il === D.oggi ? " nuova" : ""}">
+      <div class="d">${esc(dataIt(p.data))}</div>
+      <div><a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.titolo || p.link)}</a>${l ? `<span class="livello ${l[1]}">${l[0]}</span>` : ""}${forma}
+        <div class="meta">${[p.citta, p.fonte].filter(Boolean).map(esc).join(" · ")}<span class="mod-link"><button type="button" class="mini" data-l="pr-link" data-pid="${esc(p.pid)}" title="Correggi il link">modifica link</button><button type="button" class="mini peric" data-l="pr-togli" data-pid="${esc(p.pid)}" title="Togli e non riproporre">togli</button></span></div>
+        ${p.ruolo_persona && p.tipo !== "azienda" ? `<div class="come${diverso ? " diverso" : ""}">Citato come: ${esc(p.ruolo_persona)}${diverso ? " (diverso dal ruolo noto)" : ""}</div>` : ""}
+        <div class="ev">${esc(p.evidenza)}</div></div></div>`;
+  };
+  $("#lista-sog").innerHTML = D.soggetti.map(s => {
+    const future = s.presenze.filter(p => p.data >= D.oggi);
+    const proprie = future.filter(p => (p.tipo || "soggetto") === "soggetto");
+    const altri = {}, azSenzaNome = [];
+    future.filter(p => p.tipo === "azienda").forEach(p => p.persona ? (altri[p.persona] ??= []).push(p) : azSenzaNome.push(p));
+    const titolo = s.nome || s.azienda;
+    const sotto = [s.ruolo, s.nome ? s.azienda : ""].filter(Boolean).join(" · ");
+    const blocAltri = Object.keys(altri).length ? `<div class="blocco-pres"><h4>Altri rappresentanti di ${esc(s.azienda)} · target alternativi</h4>` +
+      Object.entries(altri).map(([persona, ps]) => `<div class="alt"><span class="p">${esc(persona)}</span>
+        ${ps.find(p => p.ruolo_persona) ? `<span class="r"> · ${esc(ps.find(p => p.ruolo_persona).ruolo_persona)}</span>` : ""}
+        <ul>${ps.map(p => `<li>${esc(dataIt(p.data))} – <a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.titolo)}</a>${p.citta ? " · " + esc(p.citta) : ""}${p.trovato_il === D.oggi ? ' <span class="tag nuovo">nuovo</span>' : ""}<span class="mod-link"><button type="button" class="mini" data-l="pr-link" data-pid="${esc(p.pid)}" title="Correggi il link">modifica link</button><button type="button" class="mini peric" data-l="pr-togli" data-pid="${esc(p.pid)}" title="Togli e non riproporre">togli</button></span></li>`).join("")}</ul></div>`).join("") + "</div>" : "";
+    const blocAz = azSenzaNome.length ? `<div class="blocco-pres"><h4>${esc(s.azienda)} presente senza un relatore indicato (sponsor, partner, programma da completare)</h4>${azSenzaNome.map(p => riga(p)).join("")}</div>` : "";
+    const blocProprie = s.nome ? `<div class="blocco-pres"><h4>Partecipazioni di ${esc(s.nome)}</h4>${proprie.length ? proprie.map(p => riga(p, s)).join("")
+      : `<div class="meta">${s.in_corso ? "Ricerca in corso: può richiedere qualche minuto." : "Nessuna partecipazione a eventi futuri trovata finora."}</div>`}</div>` : "";
+    return `<div class="sogg${s.attivo ? "" : " scaduto"}" data-id="${s.id}">
+      <div class="sogg-testa"><h3>${esc(titolo)}</h3>${sotto ? `<span class="meta">${esc(sotto)}</span>` : ""}
+        <div class="sogg-azioni">
+          <button class="az sec" data-az="apri-modifica">Modifica</button>
+          <button class="az sec" data-az="controlla" ${s.in_corso ? "disabled" : ""}>Controlla ora</button>
+          <button class="az sec" data-az="proroga">+30 giorni</button>
+          <button class="az peric" data-az="elimina">Smetti di monitorare</button>
+        </div></div>
+      <div class="meta">${s.attivo ? "Monitorato fino al " + esc(dataIt(s.fino_al)) : "Monitoraggio scaduto il " + esc(dataIt(s.fino_al))} ·
+        ${s.in_corso ? '<span class="in-corso">controllo in corso…</span>' : "ultimo controllo: " + esc(s.ultimo_controllo ? dataIt(s.ultimo_controllo.slice(0,10)) + " ore " + s.ultimo_controllo.slice(11) : "mai")}</div>
+      ${s.nota ? `<div class="meta"><b>Motivo:</b> ${esc(s.nota)}</div>` : ""}
+      <form class="modifica nascosto">
+        <label>Nome e cognome<input name="nome" value="${esc(s.nome)}"></label>
+        <label>Ruolo<input name="ruolo" value="${esc(s.ruolo)}"></label>
+        <label>Azienda / ente<input name="azienda" value="${esc(s.azienda)}"></label>
+        <label class="largo2">Motivo del monitoraggio<input name="nota" value="${esc(s.nota)}"></label>
+        <label>Monitora fino al<input name="fino_al" type="date" value="${esc(s.fino_al)}"></label>
+        <label class="largo2">Altri nomi con cui può comparire<input name="alias" value="${esc(s.alias)}"></label>
+        <label><span><input type="checkbox" name="cerca_carica" value="1" ${s.cerca_carica === "1" ? "checked" : ""}> Cerca anche la sola carica</span></label>
+        <div class="bottoni"><button type="button" class="az sec" data-az="annulla">Annulla</button>
+          <button type="submit" class="az">Salva</button></div>
+        <div class="meta" style="grid-column:1/-1">Se cambi nome, azienda o altri nomi, le presenze vengono ricercate da capo.</div>
+      </form>
+      ${s.alias ? `<div class="meta">Cercato anche come: ${esc(s.alias)}</div>` : ""}
+      ${blocProprie}${blocAltri}${blocAz}
+      ${!s.nome && !blocAltri && !blocAz ? `<div class="meta" style="margin-top:8px">${s.in_corso ? "Ricerca in corso: può richiedere qualche minuto." : "Nessuna presenza dell'azienda a eventi futuri trovata finora."}</div>` : ""}
+    </div>`;
+  }).join("");
+}
+
+// ---------- ANALISI ----------
+const MESI_BREVI = MESI.map(m => m.slice(0, 3));
+const isoD = d => { const z = new Date(d); z.setMinutes(z.getMinutes() - z.getTimezoneOffset()); return z.toISOString().slice(0, 10); };
+const giorniEvento = e => {  // giorni coperti da un evento (al massimo 7)
+  const out = [e.data]; let g = e.data;
+  while (e.data_fine && g < e.data_fine && out.length < 7) { g = piu(g, 1); out.push(g); }
+  return out;
+};
+const temaPrincipale = e => (e.temi || "").split("; ")[0] || "Altro";
+const inCitta = (e, c) => !c ? true : c === "RM" ? ["Roma", "Milano"].includes(e.citta) : e.citta === c;
+
+function barra(et, n, max, chiaro) {
+  return `<div class="barra"><div class="et">${esc(et)}</div><div class="fondo"><div class="pieno${chiaro ? " chiaro" : ""}" style="width:${max && n ? Math.max(3, 100 * n / max) : 0}%;${n ? "" : "border:0"}"></div></div><div class="num">${n}</div></div>`;
+}
+
+function disegnaAnalisi() {
+  disegnaAree(); disegnaTemi(); disegnaCalendario(); disegnaVerifica();
+}
+
+function disegnaAree() {
+  const per = +$("#an-periodo").value;
+  const ev = D.eventi.filter(e => !per || giorni(D.oggi, e.data) <= per);
+  $("#an-aree").innerHTML = D.aree.map(a => {
+    const della = ev.filter(e => e.area === a.nome);
+    const sezioni = ["Eventi generali", ...(a.nome === "Trasversale" ? ["Eventi tra più aree"] : []), ...a.progetti];
+    const conteggi = sezioni.map(sz => [sz, della.filter(e => e.sezione === sz).length]);
+    const max = Math.max(1, ...conteggi.map(c => c[1]));
+    return `<div class="an-area ${ca(a.nome)}"><h3><span>Area ${esc(a.nome)}</span><span>${della.length}</span></h3>
+      ${conteggi.map(([sz, n]) => barra(sz === "Eventi generali" ? "Eventi generali dell'area" : sz, n, max, sz === "Eventi generali" || sz === "Eventi tra più aree")).join("")}</div>`;
+  }).join("");
+}
+
+function disegnaTemi() {
+  const oggi = new Date(D.oggi + "T12:00");
+  const mesi = [-1, 0, 1].map(k => { const d = new Date(oggi.getFullYear(), oggi.getMonth() + k, 1); return [d.getFullYear(), d.getMonth()]; });
+  const tutti = [...D.storico, ...D.eventi];
+  const nelMese = ([y, mm]) => tutti.filter(e => { const d = new Date(e.data + "T12:00"); return d.getFullYear() === y && d.getMonth() === mm; });
+  const dal = D.archivio_dal ? dataIt(D.archivio_dal) : "";
+  const dati = mesi.map(nelMese);
+  let html = `<table class="temi"><tr><th>Area</th>${mesi.map(([y, mm], i) => `<th>${["Mese passato", "Mese corrente", "Mese prossimo"][i]}: ${MESI[mm]} ${y}</th>`).join("")}</tr>`;
+  for (const a of D.aree) {
+    html += `<tr class="${ca(a.nome)}"><td class="nome-area">${esc(a.nome)}</td>` + dati.map(lista => {
+      const conta = {}; lista.filter(e => e.area === a.nome).forEach(e => conta[temaPrincipale(e)] = (conta[temaPrincipale(e)] || 0) + 1);
+      const top = Object.entries(conta).sort((x, y) => y[1] - x[1]).slice(0, 4);
+      const max = top.length ? top[0][1] : 1;
+      return `<td>${top.length ? top.map(([t, n]) => barra(t, n, max)).join("") : '<span class="meta">nessun evento</span>'}</td>`;
+    }).join("") + "</tr>";
+  }
+  $("#an-temi").innerHTML = html + "</table>";
+}
+
+function contaPerGiorno(lista) {
+  const m = {}; lista.forEach(e => giorniEvento(e).forEach(g => (m[g] ??= []).push(e))); return m;
+}
+
+let giornoScelto = null;
+function disegnaCalendario() {
+  const roma = D.eventi.filter(e => e.citta === "Roma");
+  const perG = contaPerGiorno(roma);
+  const oggi = new Date(D.oggi + "T12:00"), lun = new Date(oggi); lun.setDate(oggi.getDate() - ((oggi.getDay() + 6) % 7));
+  const max = Math.max(1, ...Object.values(perG).map(l => l.length));
+  $("#cal-legenda").innerHTML = D.aree.map(a => `<span class="${ca(a.nome)}">${esc(a.nome)}</span>`).join("");
+  let html = `<div></div>${["lun", "mar", "mer", "gio", "ven", "sab", "dom"].map(g => `<div class="tst">${g}</div>`).join("")}`;
+  for (let w = 0; w < 8; w++) {
+    const inizio = new Date(lun); inizio.setDate(lun.getDate() + 7 * w);
+    html += `<div class="sett">${inizio.getDate()} ${MESI_BREVI[inizio.getMonth()]}</div>`;
+    for (let k = 0; k < 7; k++) {
+      const d = new Date(inizio); d.setDate(inizio.getDate() + k); const iso = isoD(d);
+      const lista = perG[iso] || [], n = lista.length;
+      const perArea = D.aree.map(a => [a.nome, lista.filter(e => e.area === a.nome).length]).filter(x => x[1]);
+      const intens = n ? 0.10 + 0.55 * n / max : 0;
+      html += `<div class="giorno${iso < D.oggi ? " passato" : ""}${k > 4 ? " weekend" : ""}${iso === D.oggi ? " oggi" : ""}${iso === giornoScelto ? " sel" : ""}" data-g="${iso}"
+        style="${n ? `background: rgba(31,56,100,${intens.toFixed(2)})` : ""}">
+        <div class="gn" style="${intens > .4 ? "color:#fff" : ""}">${d.getDate()}${d.getDate() === 1 ? " " + MESI_BREVI[d.getMonth()] : ""}</div>
+        <div class="cnt" style="${intens > .4 ? "color:#fff" : ""}">${n || ""}</div>
+        ${n ? `<div class="striscia">${perArea.map(([a, c]) => `<span class="${ca(a)}" style="flex:${c}"></span>`).join("")}</div>` : ""}</div>`;
+    }
+  }
+  $("#an-calendario").innerHTML = html;
+  $("#an-giorno").innerHTML = giornoScelto ? dettaglioGiorno(giornoScelto, perG[giornoScelto] || [], "a Roma") : "";
+  const top = Object.entries(perG).filter(([g]) => g >= D.oggi).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])).slice(0, 6);
+  $("#an-top").innerHTML = top.length ? `<table><tr><th>Data</th><th>Eventi a Roma</th><th>Aree</th><th>Temi principali</th></tr>` + top.map(([g, l]) => {
+    const temi = {}; l.forEach(e => temi[temaPrincipale(e)] = (temi[temaPrincipale(e)] || 0) + 1);
+    return `<tr><td>${esc(GIORNI[new Date(g + "T12:00").getDay()])} ${esc(dataIt(g))}</td><td><b>${l.length}</b></td>
+      <td>${D.aree.map(a => [a.nome, l.filter(e => e.area === a.nome).length]).filter(x => x[1]).map(([a, c]) => `<span class="${ca(a)}"><span class="pallino"></span>${esc(a)} ${c}</span>`).join("<br>")}</td>
+      <td>${Object.entries(temi).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([t, c]) => `${esc(t)}${c > 1 ? " (" + c + ")" : ""}`).join("<br>")}</td></tr>`;
+  }).join("") + "</table>" : `<div class="vuoto">Nessun evento a Roma in archivio.</div>`;
+}
+
+function dettaglioGiorno(g, lista, dove) {
+  const d = new Date(g + "T12:00");
+  return `<h3 class="an-sotto">${GIORNI[d.getDay()][0].toUpperCase() + GIORNI[d.getDay()].slice(1)} ${dataIt(g)}: ${lista.length} ${lista.length === 1 ? "evento" : "eventi"} ${dove}</h3>
+    <ul class="elenco-ev">${lista.map(e => `<li class="${ca(e.area)}"><a href="${esc(e.link)}" target="_blank" rel="noopener">${esc(e.titolo)}</a>
+      <div class="meta">${[e.ora && "ore " + e.ora, e.sala, e.organizzatore, e.area + (e.progetto ? " · " + e.progetto : ""), temaPrincipale(e)].filter(Boolean).map(esc).join(" · ")}</div></li>`).join("")}</ul>`;
+}
+
+function disegnaVerifica() {
+  const g = $("#vd-data").value; if (!g) return;
+  const area = $("#vd-area").value, citta = $("#vd-citta").value;
+  const lista = D.eventi.filter(e => inCitta(e, citta));
+  const perG = contaPerGiorno(lista);
+  const quel = perG[g] || [], stessa = area ? quel.filter(e => e.area === area) : quel;
+  const prima = perG[piu(g, -1)] || [], dopo = perG[piu(g, 1)] || [];
+  const dove = citta === "Roma" ? "a Roma" : citta === "RM" ? "a Roma e Milano" : "in archivio";
+  const lontano = giorni(D.oggi, g);
+  let html = "";
+  if (g < D.oggi) html += `<div class="nota-dati">La data scelta è già passata.</div>`;
+  else if (lontano > D.orizzonte_giorni) html += `<div class="nota-dati">La data è oltre l'orizzonte del monitoraggio (${D.orizzonte_giorni} giorni): l'archivio non contiene ancora eventi per quel periodo.</div>`;
+  else if (lontano > 30) html += `<div class="nota-dati">Data tra più di un mese: molti eventi vengono annunciati solo 2-3 settimane prima, quindi il quadro è ancora parziale. Conviene ricontrollare più avanti.</div>`;
+  html += `<div class="vd-sintesi">
+    <div class="scheda"><div class="n">${quel.length}</div><div class="l">eventi ${dove} quel giorno</div></div>
+    ${area ? `<div class="scheda ${ca(area)}"><div class="n">${stessa.length}</div><div class="l">della stessa area (${esc(area)})</div></div>` : ""}
+    <div class="scheda"><div class="n">${prima.length}</div><div class="l">il giorno prima</div></div>
+    <div class="scheda"><div class="n">${dopo.length}</div><div class="l">il giorno dopo</div></div></div>`;
+  // striscia di 15 giorni intorno alla data
+  const giorniS = Array.from({ length: 15 }, (_, i) => piu(g, i - 7));
+  const vals = giorniS.map(x => (perG[x] || []).length), valsArea = giorniS.map(x => (perG[x] || []).filter(e => !area || e.area === area).length);
+  const max = Math.max(1, ...vals);
+  html += `<div class="meta">Eventi ${dove} nei 7 giorni prima e dopo${area ? `; in colore quelli dell'area ${esc(area)}` : ""}. Clicca su una colonna per scegliere quel giorno.</div>
+    <div class="striscia-giorni">${giorniS.map((x, i) => `<div class="col${x === g ? " sel" : ""}" data-g="${x}" title="${esc(dataIt(x))}: ${vals[i]} eventi">
+      <div class="v">${vals[i]}</div>
+      <div style="display:flex;flex-direction:column;justify-content:flex-end;height:${100 * vals[i] / max}%">
+        ${vals[i] - valsArea[i] ? `<div class="b" style="flex:${vals[i] - valsArea[i]}"></div>` : ""}${valsArea[i] ? `<div class="b ${area ? ca(area) : ""}" style="flex:${valsArea[i]};${area ? "background:var(--c)" : ""}"></div>` : ""}${vals[i] ? "" : '<div class="b" style="height:2px;flex:none"></div>'}</div></div>`).join("")}</div>
+    <div class="striscia-et">${giorniS.map(x => { const d = new Date(x + "T12:00"); return `<div class="${[0, 6].includes(d.getDay()) ? "we" : ""}">${["dom", "lun", "mar", "mer", "gio", "ven", "sab"][d.getDay()]}<br>${d.getDate()}/${d.getMonth() + 1}</div>`; }).join("")}</div>`;
+  // giorni feriali meno affollati vicini
+  const feriali = giorniS.filter(x => x >= D.oggi && ![0, 6].includes(new Date(x + "T12:00").getDay()) && x !== g);
+  const conta = x => (perG[x] || []).filter(e => !area || e.area === area).length;
+  const liberi = feriali.sort((a, b) => conta(a) - conta(b) || Math.abs(giorni(g, a)) - Math.abs(giorni(g, b))).slice(0, 3);
+  if (liberi.length) html += `<p class="meta" style="margin-top:12px">Nello stesso periodo, i giorni feriali con meno eventi${area ? " della stessa area" : ""} ${dove}:
+    ${liberi.map(x => `<b>${esc(GIORNI[new Date(x + "T12:00").getDay()])} ${esc(dataIt(x))}</b> (${conta(x)})`).join(", ")}.</p>`;
+  // eventi del giorno, con quelli della stessa area per primi
+  const ordinati = [...quel].sort((a, b) => (b.area === area) - (a.area === area));
+  if (quel.length) html += dettaglioGiorno(g, ordinati, dove);
+  const temiVicini = {}; [...prima, ...quel, ...dopo].filter(e => !area || e.area === area).forEach(e => temiVicini[temaPrincipale(e)] = (temiVicini[temaPrincipale(e)] || 0) + 1);
+  const tv = Object.entries(temiVicini).sort((x, y) => y[1] - x[1]).slice(0, 5);
+  if (tv.length) html += `<h3 class="an-sotto">Temi più presenti tra il giorno prima e il giorno dopo${area ? " (area " + esc(area) + ")" : ""}</h3>` +
+    `<div class="${area ? ca(area) : "a-Trasversale"}" style="max-width:520px">${tv.map(([t, n]) => barra(t, n, tv[0][1])).join("")}</div>`;
+  $("#vd-esito").innerHTML = html;
+}
+
+async function invia(url, corpo) {
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo || {}) });
+  const j = await r.json(); if (!r.ok) alert(j.errore || "Operazione non riuscita"); return r.ok;
+}
+
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("attivo", x === b));
+  ["eventi", "soggetti", "analisi"].forEach(v => $("#v-" + v).classList.toggle("nascosto", v !== b.dataset.vista));
+});
+["#f-testo", "#f-area", "#f-progetto", "#f-citta", "#f-periodo", "#f-nuovi"].forEach(s => $(s).addEventListener("input", disegnaEventi));
+$("#an-periodo").addEventListener("input", disegnaAree);
+["#vd-data", "#vd-area", "#vd-citta"].forEach(s => $(s).addEventListener("input", disegnaVerifica));
+$("#an-calendario").onclick = ev => { const c = ev.target.closest(".giorno"); if (!c || c.classList.contains("passato")) return;
+  giornoScelto = giornoScelto === c.dataset.g ? null : c.dataset.g; disegnaCalendario(); };
+$("#vd-esito").onclick = ev => { const c = ev.target.closest(".col[data-g]"); if (!c) return; $("#vd-data").value = c.dataset.g; disegnaVerifica(); };
+$("#form-sog").onsubmit = async ev => {
+  ev.preventDefault(); const f = new FormData(ev.target), dati = Object.fromEntries(f);
+  dati.cerca_carica = !!f.get("cerca_carica");
+  if (await invia("/api/soggetti", dati)) { ev.target.reset(); $("#f-fino").value = piu(D.oggi, 60); carica(); }
+};
+$("#lista-sog").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const f = ev.target, id = f.closest(".sogg").dataset.id, dati = Object.fromEntries(new FormData(f));
+  dati.cerca_carica = f.querySelector("[name=cerca_carica]").checked;
+  if (await invia(`/api/soggetti/${id}/modifica`, dati)) carica();
+});
+async function azioneLink(b) {
+  const [tipo, az] = b.dataset.l.split("-"), url = `/api/${tipo === "ev" ? "eventi" : "presenze"}/${az}`;
+  const id = tipo === "ev" ? { chiave: b.dataset.chiave } : { pid: +b.dataset.pid };
+  if (az === "togli") {
+    if (!confirm("Togliere questo link? Non verrà più riproposto dalla ricerca automatica.")) return;
+    if (await invia(url, id)) carica();
+  } else {
+    const voce = tipo === "ev" ? D.eventi.find(e => e.chiave === b.dataset.chiave)
+                               : D.soggetti.flatMap(s => s.presenze).find(p => String(p.pid) === b.dataset.pid);
+    const nuovo = prompt("Nuovo link (pagina ufficiale dell'evento):", voce ? voce.link : "");
+    if (nuovo === null || !nuovo.trim()) return;
+    if (await invia(url, { ...id, link: nuovo.trim() })) carica();
+  }
+}
+$("#lista-eventi").addEventListener("change", ev => { const s = ev.target.closest("select.colloca"); if (s) cambiaCollocazione(s); });
+$("#lista-eventi").addEventListener("click", ev => { const b = ev.target.closest("button[data-l]"); if (b) azioneLink(b); });
+$("#lista-sog").onclick = async ev => {
+  const bl = ev.target.closest("button[data-l]"); if (bl) return azioneLink(bl);
+  const b = ev.target.closest("button[data-az]"); if (!b) return;
+  const box = b.closest(".sogg"), id = box.dataset.id, s = D.soggetti.find(x => String(x.id) === id);
+  if (b.dataset.az === "apri-modifica" || b.dataset.az === "annulla") {
+    box.querySelector("form.modifica").classList.toggle("nascosto"); clearTimeout(timer); return;
+  }
+  if (b.dataset.az === "elimina" && !confirm(`Smettere di monitorare ${s.nome || s.azienda}? Le presenze trovate verranno cancellate.`)) return;
+  const corpo = b.dataset.az === "proroga" ? { fino_al: piu(s.fino_al && s.fino_al > D.oggi ? s.fino_al : D.oggi, 30) }
+              : b.dataset.az === "controlla" ? { web: true } : {};
+  if (await invia(`/api/soggetti/${id}/${b.dataset.az}`, corpo)) carica();
+};
+carica();
+</script>
+</body>
+</html>
